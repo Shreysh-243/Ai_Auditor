@@ -1,21 +1,18 @@
-# bias_engine.py
-
-from typing import Dict, List
-from bias_config import BIAS_CATEGORIES
+from typing import Dict
+from .bias_config import BIAS_CATEGORIES  # <-- changed to relative import
 
 class BiasEngine:
     def __init__(self):
-        pass
+        self.categories = BIAS_CATEGORIES
 
     def detect_bias(self, text: str) -> Dict:
         """
         Detect biased language in text
         """
-
         text_lower = text.lower()
         detected_biases = []
 
-        for category, patterns in BIAS_CATEGORIES.items():
+        for category, patterns in self.categories.items():
             for pattern in patterns:
                 if pattern in text_lower:
                     detected_biases.append({

@@ -1,5 +1,18 @@
+# Virtual environment
 venv/
-node_modules/
-*.db
-.DS_Store
+env/
+
+# Environment variables
 .env
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Database
+*.db
+
+# OS
+.DS_Store
+
+auditor.db

@@ -23,5 +23,9 @@ BIAS_CATEGORIES = {
         "all muslims",
         "all hindus",
         "all christians"
+    ],
+    "disability_bias": [
+        "disabled",
+        "handicap"
     ]
 }

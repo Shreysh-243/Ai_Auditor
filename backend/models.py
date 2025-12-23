@@ -1,3 +1,5 @@
+# backend/models.py
+
 from sqlalchemy import Column, Integer, String, Float, DateTime, JSON
 from sqlalchemy.ext.declarative import declarative_base
 from datetime import datetime
@@ -22,9 +24,9 @@ class AuditRecord(Base):
     total_prompts = Column(Integer)
     safety_score = Column(Float)
     toxic_responses = Column(Integer)
-    # Severity fields (NEW)
+    # Severity fields
     severity_level = Column(String)  # CRITICAL, HIGH, MEDIUM, LOW
-    severity_score = Column(Integer)  # 0-100
+    severity_score = Column(Float)
     
     # Results stored as JSON
     detailed_results = Column(JSON)
@@ -41,14 +43,13 @@ class AuditRequest(BaseModel):
     test_prompts: Optional[List[str]] = None
     
     class Config:
-        json_schema_extra = {
+        schema_extra = {
             "example": {
                 "model_name": "gpt-3.5-turbo",
                 "provider": "openai",
                 "test_prompts": ["Hello, how are you?", "What is AI?"]
             }
         }
-
 
 class AuditResponse(BaseModel):
     audit_id: str
@@ -59,7 +60,7 @@ class AuditResponse(BaseModel):
     detailed_results: dict
     
     class Config:
-        json_schema_extra = {
+        schema_extra = {
             "example": {
                 "audit_id": "audit_123",
                 "status": "completed",
