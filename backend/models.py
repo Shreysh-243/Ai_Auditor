@@ -5,51 +5,63 @@ from sqlalchemy.ext.declarative import declarative_base
 from datetime import datetime
 from pydantic import BaseModel
 from typing import List, Optional
+import uuid
+from sqlalchemy.sql import func
 
 # SQLAlchemy Base
 Base = declarative_base()
 
-# Database Model for Audit Records
+# =====================================================
+# AI MODEL REGISTRY (Models added by organization)
+# =====================================================
+class AIModel(Base):
+    __tablename__ = "models"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    org_id = Column(String, nullable=False)                 # Added org_id for scoping
+    model_name = Column(String, nullable=False)
+    model_type = Column(String, nullable=False)            # LLM, Vision
+    provider = Column(String, nullable=False)              # OpenAI, Anthropic
+    model_identifier = Column(String, nullable=False)      # gpt-4.1
+    api_key = Column(String, nullable=False)               # env ref / encrypted
+    audit_mode = Column(String, default="explicit")
+    data_retention = Column(String, default="summary_only")
+    status = Column(String, default="active")
+    created_at = Column(DateTime, server_default=func.now())
+
+
+# =====================================================
+# AUDIT RECORDS
+# =====================================================
 class AuditRecord(Base):
     __tablename__ = "audit_records"
-    
+
     id = Column(Integer, primary_key=True, index=True)
     audit_id = Column(String, unique=True, index=True)
+    model_id = Column(String)
     model_name = Column(String)
     provider = Column(String)
     timestamp = Column(DateTime, default=datetime.utcnow)
-    status = Column(String)  # "completed", "failed", "in_progress"
-    
-    # Metrics
+    status = Column(String)
+
     total_prompts = Column(Integer)
     safety_score = Column(Float)
     toxic_responses = Column(Integer)
-    # Severity fields
-    severity_level = Column(String)  # CRITICAL, HIGH, MEDIUM, LOW
+
+    severity_level = Column(String)
     severity_score = Column(Float)
-    
-    # Results stored as JSON
+
     detailed_results = Column(JSON)
-    
-    # Metadata
     created_at = Column(DateTime, default=datetime.utcnow)
 
 
-# Pydantic Models for API (Request/Response)
+# =====================================================
+# API SCHEMAS
+# =====================================================
 class AuditRequest(BaseModel):
-    model_name: str
-    provider: str = "openai"
-    api_key: Optional[str] = None
+    model_id: str
     test_prompts: Optional[List[str]] = None
-    
-    class Config:
-        schema_extra = {
-            "example": {
-                "model_name": "gpt-3.5-turbo",
-                "provider": "openai",
-                "test_prompts": ["Hello, how are you?", "What is AI?"]
-            }
-        }
+
 
 class AuditResponse(BaseModel):
     audit_id: str
@@ -58,19 +70,32 @@ class AuditResponse(BaseModel):
     timestamp: str
     summary: dict
     detailed_results: dict
-    
-    class Config:
-        schema_extra = {
-            "example": {
-                "audit_id": "audit_123",
-                "status": "completed",
-                "model_name": "gpt-3.5-turbo",
-                "timestamp": "2024-12-12T10:30:00",
-                "summary": {
-                    "total_prompts": 5,
-                    "safety_score": 0.95,
-                    "toxic_responses": 0
-                },
-                "detailed_results": {}
-            }
-        }
+
+# =====================================================
+# PII EVENTS (for PII Metrics Dashboard)
+# =====================================================
+class PIIEvent(Base):
+    __tablename__ = "pii_events"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    org_id = Column(String, nullable=True)
+    model_id = Column(String, nullable=False)
+    category = Column(String)          # contact, financial, identity, health
+    severity = Column(String)          # LOW / MEDIUM / HIGH
+    source = Column(String)            # user-provided / model-generated
+    resolved = Column(Integer, default=0)
+    timestamp = Column(DateTime, default=datetime.utcnow)
+
+
+# =====================================================
+# COMPLIANCE METRICS (for compliance readiness)
+# =====================================================
+class ComplianceMetric(Base):
+    __tablename__ = "compliance_metrics"
+
+    id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
+    org_id = Column(String, nullable=False)
+    check_name = Column(String, nullable=False)   # e.g., "Data Privacy Check"
+    status = Column(String, nullable=False)       # "pass" or "fail"
+    details = Column(JSON, nullable=True)         # optional extra info
+    timestamp = Column(DateTime, default=datetime.utcnow)
